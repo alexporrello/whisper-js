@@ -112,16 +112,21 @@ whisper-js --help
 ```javascript
 import { transcribe, ensureModel } from 'whisper-js';
 
+// Download the default model if it's missing
+await ensureModel();
+
 // Transcribe with default settings
 transcribe('path/to/audio.mp3');
 
 // Transcribe with custom arguments
 transcribe('path/to/audio.mp3', '--model', 'path/to/model.bin', '--language', 'es');
 
-// Ensure a model is downloaded before using it
-await ensureModel('src/models/ggml-base.bin', 'ggml-base.bin');
-transcribe('path/to/audio.mp3', '--model', 'src/models/ggml-base.bin');
+// Use a different model, downloading it if it's missing
+await ensureModel('models/ggml-base.bin');
+transcribe('path/to/audio.mp3', '--model', 'models/ggml-base.bin');
 ```
+
+Both functions throw an error if they fail.
 
 ## Configuration
 
@@ -137,7 +142,6 @@ The script uses the following default parameters for high-quality transcription:
 | `--word-thold`    | `0.01`                       | Word timestamp threshold                          |
 | `--entropy-thold` | `2.4`                        | Entropy threshold for fallback                    |
 | `--logprob-thold` | `-1.0`                       | Log probability threshold                         |
-| `--no-fallback`   | `true`                       | Disable temperature fallback                      |
 | `--output-txt`    | `true`                       | Generate .txt transcription                       |
 | `--output-srt`    | `true`                       | Generate .srt subtitle file                       |
 
@@ -146,6 +150,12 @@ You can override any of these parameters when calling the script:
 ```bash
 whisper-js audio.mp3 --language es --model src/models/ggml-large-v3.bin
 ```
+
+Use `--no-output-txt` or `--no-output-srt` to turn off an output file.
+
+If a section decodes poorly, whisper.cpp retries it at a higher temperature. Pass `--no-fallback` to skip the retries, which is faster on difficult audio but can be less accurate.
+
+The command exits with a non-zero code if the arguments are invalid or any file fails to transcribe.
 
 ## Supported Audio Formats
 
@@ -156,7 +166,7 @@ whisper-js audio.mp3 --language es --model src/models/ggml-large-v3.bin
 
 ## Output
 
-The script generates two output files for each transcribed audio file:
+By default, the script generates two output files for each transcribed audio file:
 
 - `.txt` - Plain text transcription
 - `.srt` - Subtitle file with timestamps

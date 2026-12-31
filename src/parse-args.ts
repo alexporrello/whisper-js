@@ -1,14 +1,21 @@
-// @ts-check
+import type { WhisperOptions } from './defaults.js';
 
-import { existsSync } from 'fs';
-import { resolve } from 'path';
-import { exit } from 'process';
-
-export declare interface WhisperJsArg {
+export interface WhisperJsArg {
     arg: string;
     alias?: string;
-    type: string;
+    type: 'number' | 'boolean' | 'string';
 }
+
+export interface ParsedArgs {
+    help: boolean;
+    showModels: boolean;
+    paths: string[];
+    /** Only the options that were passed; defaults are not included. */
+    options: WhisperOptions;
+}
+
+/** The user passed invalid arguments. */
+export class UsageError extends Error {}
 
 const possibleArgs: WhisperJsArg[] = [
     { arg: '--threads', alias: '-t', type: 'number' },
@@ -62,13 +69,12 @@ const possibleArgs: WhisperJsArg[] = [
     { arg: '--language', alias: '-l', type: 'string' },
     { arg: '--font-path', alias: '-fp', type: 'string' },
     { arg: '--model', alias: '-m', type: 'string' },
-    { arg: '--file', alias: '-f', type: 'string' },
     { arg: '--vad-model', alias: '-vm', type: 'string' },
     { arg: '--ov-e-device', alias: '-oved', type: 'string' },
     { arg: '--dtw', alias: '-dtw', type: 'string' },
-    { arg: '--print-confidence', type: 'string' },
-    { arg: '--carry-initial-prompt', type: 'string' },
-    { arg: '--vad', type: 'string' },
+    { arg: '--print-confidence', type: 'boolean' },
+    { arg: '--carry-initial-prompt', type: 'boolean' },
+    { arg: '--vad', type: 'boolean' },
     { arg: '--prompt', type: 'string' },
     { arg: '--suppress-regex', type: 'string' },
     { arg: '--grammar', type: 'string' },
@@ -76,73 +82,101 @@ const possibleArgs: WhisperJsArg[] = [
     { arg: '--grammar-penalty', type: 'number' }
 ];
 
-export function parseArgs(
-    argv: string[],
-    defaultArgs: Record<string, string | boolean>
-) {
-    const args = argv.slice(2);
+/** whisper-js options that turn off an output that is on by default. */
+const negatedArgs: Record<string, string> = {
+    '--no-output-txt': '--output-txt',
+    '--no-output-srt': '--output-srt'
+};
 
-    // Validate the final path argument
-
-    const fileOrDir = args.pop();
-    if (!fileOrDir) {
-        console.error('You must provide a path as the final argument.');
-        exit();
-    }
-
-    const fsPath = resolve(fileOrDir);
-    if (!existsSync(fsPath)) {
-        console.error(`The file at ${fsPath} does not exist.`);
-        exit();
-    }
-
-    const formattedArgs: Record<string, string | boolean> = { ...defaultArgs };
-
-    possibleArgs.forEach((arg) => {
-        const argIndex = args.findIndex((a) => {
-            return a === arg.arg || a === arg.alias;
-        });
-
-        if (argIndex === -1) {
-            return;
-        }
-
-        if (arg.type === 'boolean') {
-            args.splice(argIndex, 1);
-            formattedArgs[arg.arg] = true;
-            return;
-        }
-
-        // Validate args with parameters
-
-        const parameter = args[argIndex + 1];
-
-        if (parameter === undefined) {
-            console.error(`You must provide a value for argument ${arg}`);
-            exit();
-        }
-
-        if (parameter.startsWith('-')) {
-            console.error(
-                `A value was expected for argument ${arg}, received ${parameter}`
-            );
-            exit();
-        }
-
-        // Remove the argument
-
-        const spliced = args.splice(argIndex, 2);
-        formattedArgs[arg.arg] = spliced[1];
-    });
-
-    return {
-        fsPath,
-        args: Object.entries(formattedArgs).flatMap(([key, val]) => {
-            if (typeof val === 'boolean') {
-                return [key];
-            }
-
-            return [key, val];
-        })
+/**
+ * Parse command line arguments. Options and paths can be in any order, and
+ * values can be passed as `--option value` or `--option=value`.
+ * @param argv The arguments, without the node and script paths
+ */
+export function parseArgs(argv: string[]): ParsedArgs {
+    const parsed: ParsedArgs = {
+        help: false,
+        showModels: false,
+        paths: [],
+        options: {}
     };
+
+    for (let i = 0; i < argv.length; i++) {
+        const token = argv[i];
+
+        // Everything after -- is a path, even if it starts with a dash
+        if (token === '--') {
+            parsed.paths.push(...argv.slice(i + 1));
+            break;
+        }
+
+        if (!token.startsWith('-')) {
+            parsed.paths.push(token);
+            continue;
+        }
+
+        const equals = token.indexOf('=');
+        const name = equals === -1 ? token : token.slice(0, equals);
+        const inlineValue = equals === -1 ? undefined : token.slice(equals + 1);
+
+        const known = possibleArgs.find(
+            ({ arg, alias }) => name === arg || name === alias
+        );
+
+        if (known && known.type !== 'boolean') {
+            const value = inlineValue ?? argv[++i];
+            validateValue(known, value, inlineValue !== undefined);
+            parsed.options[known.arg] = value;
+            continue;
+        }
+
+        if (inlineValue !== undefined && (known || name in negatedArgs)) {
+            throw new UsageError(`${name} does not take a value.`);
+        }
+
+        if (known) {
+            parsed.options[known.arg] = true;
+        } else if (name in negatedArgs) {
+            parsed.options[negatedArgs[name]] = false;
+        } else if (token === '--help' || token === '-h') {
+            parsed.help = true;
+        } else if (token === '--showModels') {
+            parsed.showModels = true;
+        } else {
+            throw new UsageError(`Unknown option: ${name}`);
+        }
+    }
+
+    return parsed;
+}
+
+/** Parse arguments that may only contain whisper options. */
+export function parseOptions(args: string[]): WhisperOptions {
+    const { help, showModels, paths, options } = parseArgs(args);
+    if (help || showModels || paths.length > 0) {
+        throw new UsageError(
+            `Expected only whisper options, received: ${args.join(' ')}`
+        );
+    }
+    return options;
+}
+
+function validateValue(
+    { arg, type }: WhisperJsArg,
+    value: string | undefined,
+    inline: boolean
+): asserts value is string {
+    if (value === undefined || value === '') {
+        throw new UsageError(`You must provide a value for ${arg}.`);
+    }
+
+    if (type === 'number') {
+        if (!Number.isFinite(Number(value))) {
+            throw new UsageError(`${arg} expects a number, received ${value}.`);
+        }
+    } else if (!inline && value.startsWith('-')) {
+        throw new UsageError(
+            `A value was expected for ${arg}, received ${value}. If that is the value, use ${arg}=${value}`
+        );
+    }
 }
