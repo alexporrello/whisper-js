@@ -2,9 +2,9 @@
 
 // @ts-check
 
-import { globSync, statSync } from 'fs';
+import { globSync, readdirSync, statSync } from 'fs';
 import { join, basename } from 'path';
-import { argv } from 'process';
+import { argv, exit } from 'process';
 import { help } from './help.js';
 import { transcribe } from './transcribe.js';
 import { parseArgs } from './parse-args.js';
@@ -12,6 +12,15 @@ import { ensureModel } from './download-model.js';
 
 if (argv.join('').includes('help')) {
     console.log(help);
+    exit();
+}
+
+if (argv.join('').includes('--showModels')) {
+    const dlModels = readdirSync(join(import.meta.dirname, 'models')).map((m) =>
+        join(import.meta.dirname, 'models', m)
+    );
+    console.log(JSON.stringify(dlModels, null, 4));
+    exit();
 }
 
 const { fsPath, args } = parseArgs(argv, {
@@ -30,7 +39,10 @@ const { fsPath, args } = parseArgs(argv, {
 
 // Extract the model path from args and ensure it exists
 const modelArgIndex = args.indexOf('--model');
-const modelPath = modelArgIndex !== -1 ? args[modelArgIndex + 1] : join(import.meta.dirname, 'models', 'ggml-medium.bin');
+const modelPath =
+    modelArgIndex !== -1
+        ? args[modelArgIndex + 1]
+        : join(import.meta.dirname, 'models', 'ggml-medium.bin');
 const modelName = basename(modelPath);
 
 // Download model if missing
@@ -40,7 +52,8 @@ if (statSync(fsPath).isDirectory()) {
     const files = globSync(join(fsPath, '**', '*.{mp3,ogg,wav,flac}')).sort();
     console.log(`Transcribing ${files.length} files.`);
     files.forEach((p) => {
-        transcribe(p);
+        console.log(p);
+        transcribe(p, ...args);
     });
 } else {
     if (
