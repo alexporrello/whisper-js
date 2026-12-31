@@ -7,7 +7,7 @@ import { defaultModelPath, modelsDir } from './defaults.js';
 import { ensureModel } from './download-model.js';
 import { help } from './help.js';
 import { parseArgs, UsageError } from './parse-args.js';
-import { transcribeWithOptions } from './transcribe.js';
+import { ensureWhisperCli, transcribeWithOptions } from './transcribe.js';
 
 const audioExtensions = ['.flac', '.mp3', '.ogg', '.wav'];
 
@@ -69,6 +69,8 @@ async function main(): Promise<void> {
         throw new Error(`No supported audio files found in ${fsPath}.`);
     }
 
+    // Check this first, so nobody downloads a large model they can't use yet
+    ensureWhisperCli();
     await ensureModel(String(options['--model'] ?? defaultModelPath));
 
     if (!isDirectory) {

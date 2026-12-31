@@ -4,19 +4,30 @@ A Node.js utility script that transcribes audio files using Whisper CLI. It can 
 
 ## Prerequisites
 
-- Node.js (v14 or higher)
-- [whisper.cpp](https://github.com/ggerganov/whisper.cpp) CLI (`whisper-cli`) installed and available in your PATH
+- Node.js (v20.11 or higher)
+- [whisper.cpp](https://github.com/ggml-org/whisper.cpp) CLI (`whisper-cli`) installed and available in your PATH
 - A Whisper model file (see Model Download Instructions below)
 
 ### Installing whisper.cpp
 
-Follow the installation instructions at [https://github.com/ggerganov/whisper.cpp](https://github.com/ggerganov/whisper.cpp) to build and install the `whisper-cli` binary.
+With [Homebrew](https://brew.sh):
+
+```bash
+brew install whisper-cpp
+```
+
+Otherwise, follow the instructions at [https://github.com/ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) to build `whisper-cli`, then add it to your PATH.
 
 ## Installation
 
+From a clone of this repository:
+
 ```bash
 npm install
+npm link
 ```
+
+`npm install` also compiles the TypeScript, and `npm link` makes the `whisper-js` command available everywhere.
 
 ## Model Download Instructions
 
@@ -47,7 +58,7 @@ Models also come in quantized versions (q5_0, q5_1, q8_0) which are smaller but 
 
 **Automatic Download (Recommended):**
 
-The script will automatically download the default model (`ggml-medium.bin`) the first time you run it if it's not already present in `src/models/`. The download progress will be displayed in your terminal.
+The script will automatically download the default model (`ggml-medium.bin`) the first time you run it if it's not already present in `dist/src/models/`. The download progress will be displayed in your terminal.
 
 ```bash
 # Just run the command - the model will download automatically if needed
@@ -63,13 +74,13 @@ If you prefer to download manually or want a different model:
     Download the medium model (default):
 
     ```bash
-    curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin -o src/models/ggml-medium.bin
+    curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin -o dist/src/models/ggml-medium.bin
     ```
 
     Or for a smaller/faster model (base):
 
     ```bash
-    curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o src/models/ggml-base.bin
+    curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o dist/src/models/ggml-base.bin
     ```
 
 2. **Direct download from browser:**
@@ -78,11 +89,11 @@ If you prefer to download manually or want a different model:
 
 3. **Save the model:**
 
-    Place the downloaded model in the `src/models/` directory of this project:
+    Place the downloaded model in the `dist/src/models/` directory of this project:
 
     ```bash
-    mkdir -p src/models
-    mv ggml-medium.bin src/models/
+    mkdir -p dist/src/models
+    mv ggml-medium.bin dist/src/models/
     ```
 
 ### Recommended Models
@@ -134,7 +145,7 @@ The script uses the following default parameters for high-quality transcription:
 
 | Parameter         | Default Value                | Description                                       |
 | ----------------- | ---------------------------- | ------------------------------------------------- |
-| `--model`         | `src/models/ggml-medium.bin` | Path to the Whisper model file                    |
+| `--model`         | `dist/src/models/ggml-medium.bin` | Path to the Whisper model file                    |
 | `--language`      | `en`                         | Language code (e.g., en, es, fr, de)              |
 | `--temperature`   | `0.1`                        | Sampling temperature (lower = more deterministic) |
 | `--best-of`       | `2`                          | Number of candidates to consider                  |
@@ -148,7 +159,7 @@ The script uses the following default parameters for high-quality transcription:
 You can override any of these parameters when calling the script:
 
 ```bash
-whisper-js audio.mp3 --language es --model src/models/ggml-large-v3.bin
+whisper-js audio.mp3 --language es --model dist/src/models/ggml-large-v3.bin
 ```
 
 Use `--no-output-txt` or `--no-output-srt` to turn off an output file.

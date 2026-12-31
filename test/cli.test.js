@@ -20,6 +20,7 @@ const index = resolve('dist/src/index.js');
 const stub = `#!${process.execPath}
 const fs = require('fs');
 const args = process.argv.slice(2);
+if (args.includes('--help')) process.exit(0);
 fs.appendFileSync('calls.log', JSON.stringify(args) + '\\n');
 if (process.env.STUB_EXIT) process.exit(Number(process.env.STUB_EXIT));
 const file = args[args.indexOf('-f') + 1];
@@ -99,6 +100,13 @@ test('fails when whisper-cli fails, is missing or writes nothing', () => {
     const missing = run(['a.mp3'], { PATH: join(dir, 'empty') });
     assert.equal(missing.status, 1);
     assert.match(missing.stderr, /not found in your PATH/);
+
+    // Checked before downloading a model
+    const noModel = node([bin, '-m', 'none.bin', 'a.mp3'], {
+        PATH: join(dir, 'empty')
+    });
+    assert.match(noModel.stderr, /not found in your PATH/);
+    assert.doesNotMatch(noModel.stdout, /Downloading/);
 
     // A transcript from an earlier run doesn't count
     write('bad.mp3');

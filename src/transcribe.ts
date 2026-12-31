@@ -40,12 +40,7 @@ export function transcribeWithOptions(
     );
 
     if (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-            throw new Error(
-                'whisper-cli was not found in your PATH. Install whisper.cpp: https://github.com/ggml-org/whisper.cpp'
-            );
-        }
-        throw error;
+        throw describeSpawnError(error);
     }
 
     if (status !== 0) {
@@ -63,6 +58,25 @@ export function transcribeWithOptions(
     if (missing.length > 0) {
         throw new Error(`whisper-cli did not write ${missing.join(', ')}`);
     }
+}
+
+/** Throws if whisper-cli can't be run. */
+export function ensureWhisperCli(): void {
+    const { error } = spawnSync('whisper-cli', ['--help'], {
+        stdio: 'ignore'
+    });
+    if (error) {
+        throw describeSpawnError(error);
+    }
+}
+
+function describeSpawnError(error: Error): Error {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        return error;
+    }
+    return new Error(
+        'whisper-cli was not found in your PATH.\n\nInstall whisper.cpp with Homebrew:\n    brew install whisper-cpp\n\nOr build it from source:\n    https://github.com/ggml-org/whisper.cpp'
+    );
 }
 
 /** Convert options to whisper-cli arguments, omitting any set to false. */
