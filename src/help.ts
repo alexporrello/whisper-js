@@ -51,7 +51,7 @@ options:
   -dl,       --detect-language      [false  ] exit after automatically detecting language
              --prompt PROMPT        [       ] initial prompt (max n_text_ctx/2 tokens)
              --carry-initial-prompt [false  ] always prepend initial prompt
-  -m FNAME,  --model FNAME          [models/ggml-medium.bin] model path
+  -m FNAME,  --model FNAME          [~/.cache/whisper-js/ggml-medium.bin] model path
   -oved D,   --ov-e-device DNAME    [CPU    ] the OpenVINO device used for encode inference
   -dtw MODEL --dtw MODEL            [       ] compute token-level timestamps
   -ls,       --log-score            [false  ] log best decoder scores of tokens

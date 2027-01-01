@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, statSync } from 'fs';
 import { basename, extname, join, resolve } from 'path';
 import { argv } from 'process';
-import { defaultModelPath, modelsDir } from './defaults.js';
+import { defaultModelPath, legacyModelsDir, modelsDir } from './defaults.js';
 import { ensureModel } from './download-model.js';
 import { help } from './help.js';
 import { parseArgs, UsageError } from './parse-args.js';
@@ -111,10 +111,9 @@ function findAudioFiles(directory: string): string[] {
 }
 
 function listModels(): string[] {
-    if (!existsSync(modelsDir)) {
-        return [];
-    }
-    return readdirSync(modelsDir)
-        .filter((name) => name.endsWith('.bin'))
-        .map((name) => join(modelsDir, name));
+    return [modelsDir, legacyModelsDir].filter(existsSync).flatMap((dir) =>
+        readdirSync(dir)
+            .filter((name) => name.endsWith('.bin'))
+            .map((name) => join(dir, name))
+    );
 }
