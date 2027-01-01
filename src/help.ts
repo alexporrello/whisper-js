@@ -5,7 +5,8 @@ usage: whisper-js [options] <path>
 supported audio formats: flac, mp3, ogg, wav
 
 options:
-  -h,        --help                 [default] show this help message and exit
+  -h,        --help                 show this help message and exit
+             --showModels           list the downloaded models and exit
   -t N,      --threads N            [4      ] number of threads to use during computation
   -p N,      --processors N         [1      ] number of processors to use during computation
   -ot N,     --offset-t N           [0      ] time offset in milliseconds
@@ -14,14 +15,14 @@ options:
   -mc N,     --max-context N        [-1     ] maximum number of text context tokens to store
   -ml N,     --max-len N            [0      ] maximum segment length in characters
   -sow,      --split-on-word        [false  ] split on word rather than on token
-  -bo N,     --best-of N            [5      ] number of best candidates to keep
-  -bs N,     --beam-size N          [5      ] beam size for beam search
+  -bo N,     --best-of N            [2      ] number of best candidates to keep
+  -bs N,     --beam-size N          [2      ] beam size for beam search
   -ac N,     --audio-ctx N          [0      ] audio context size (0 - all)
   -wt N,     --word-thold N         [0.01   ] word timestamp probability threshold
   -et N,     --entropy-thold N      [2.40   ] entropy threshold for decoder fail
   -lpt N,    --logprob-thold N      [-1.00  ] log probability threshold for decoder fail
   -nth N,    --no-speech-thold N    [0.60   ] no speech threshold
-  -tp,       --temperature N        [0.00   ] The sampling temperature, between 0 and 1
+  -tp,       --temperature N        [0.10   ] The sampling temperature, between 0 and 1
   -tpi,      --temperature-inc N    [0.20   ] The increment of temperature, between 0 and 1
   -debug,    --debug-mode           [false  ] enable debug mode (eg. dump log_mel)
   -tr,       --translate            [false  ] translate from source language to english
@@ -29,8 +30,10 @@ options:
   -tdrz,     --tinydiarize          [false  ] enable tinydiarize (requires a tdrz model)
   -nf,       --no-fallback          [false  ] do not use temperature fallback while decoding
   -otxt,     --output-txt           [true   ] output result in a text file
+             --no-output-txt        do not output a text file
   -ovtt,     --output-vtt           [false  ] output result in a vtt file
   -osrt,     --output-srt           [true   ] output result in a srt file
+             --no-output-srt        do not output a srt file
   -olrc,     --output-lrc           [false  ] output result in a lrc file
   -owts,     --output-words         [false  ] output script for generating karaoke video
   -fp,       --font-path            [/System/Library/Fonts/Supplemental/Courier New Bold.ttf] path to a monospace font for karaoke video
@@ -48,7 +51,7 @@ options:
   -dl,       --detect-language      [false  ] exit after automatically detecting language
              --prompt PROMPT        [       ] initial prompt (max n_text_ctx/2 tokens)
              --carry-initial-prompt [false  ] always prepend initial prompt
-  -m FNAME,  --model FNAME          [models/ggml-medium.bin] model path
+  -m FNAME,  --model FNAME          [~/.cache/whisper-js/ggml-medium.bin] model path
   -oved D,   --ov-e-device DNAME    [CPU    ] the OpenVINO device used for encode inference
   -dtw MODEL --dtw MODEL            [       ] compute token-level timestamps
   -ls,       --log-score            [false  ] log best decoder scores of tokens

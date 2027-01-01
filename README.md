@@ -4,19 +4,30 @@ A Node.js utility script that transcribes audio files using Whisper CLI. It can 
 
 ## Prerequisites
 
-- Node.js (v14 or higher)
-- [whisper.cpp](https://github.com/ggerganov/whisper.cpp) CLI (`whisper-cli`) installed and available in your PATH
+- Node.js (v20.11 or higher)
+- [whisper.cpp](https://github.com/ggml-org/whisper.cpp) CLI (`whisper-cli`) installed and available in your PATH
 - A Whisper model file (see Model Download Instructions below)
 
 ### Installing whisper.cpp
 
-Follow the installation instructions at [https://github.com/ggerganov/whisper.cpp](https://github.com/ggerganov/whisper.cpp) to build and install the `whisper-cli` binary.
+With [Homebrew](https://brew.sh):
+
+```bash
+brew install whisper-cpp
+```
+
+Otherwise, follow the instructions at [https://github.com/ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) to build `whisper-cli`, then add it to your PATH.
 
 ## Installation
 
+From a clone of this repository:
+
 ```bash
 npm install
+npm link
 ```
+
+`npm install` also compiles the TypeScript, and `npm link` makes the `whisper-js` command available everywhere.
 
 ## Model Download Instructions
 
@@ -47,7 +58,7 @@ Models also come in quantized versions (q5_0, q5_1, q8_0) which are smaller but 
 
 **Automatic Download (Recommended):**
 
-The script will automatically download the default model (`ggml-medium.bin`) the first time you run it if it's not already present in `src/models/`. The download progress will be displayed in your terminal.
+The script will automatically download the default model (`ggml-medium.bin`) the first time you run it if it's not already present in `~/.cache/whisper-js/`. The download progress will be displayed in your terminal.
 
 ```bash
 # Just run the command - the model will download automatically if needed
@@ -60,16 +71,22 @@ If you prefer to download manually or want a different model:
 
 1. **Using curl or wget:**
 
+    Create the models directory:
+
+    ```bash
+    mkdir -p ~/.cache/whisper-js
+    ```
+
     Download the medium model (default):
 
     ```bash
-    curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin -o src/models/ggml-medium.bin
+    curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin -o ~/.cache/whisper-js/ggml-medium.bin
     ```
 
     Or for a smaller/faster model (base):
 
     ```bash
-    curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o src/models/ggml-base.bin
+    curl -L https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o ~/.cache/whisper-js/ggml-base.bin
     ```
 
 2. **Direct download from browser:**
@@ -78,12 +95,14 @@ If you prefer to download manually or want a different model:
 
 3. **Save the model:**
 
-    Place the downloaded model in the `src/models/` directory of this project:
+    Place the downloaded model in `~/.cache/whisper-js/`:
 
     ```bash
-    mkdir -p src/models
-    mv ggml-medium.bin src/models/
+    mkdir -p ~/.cache/whisper-js
+    mv ggml-medium.bin ~/.cache/whisper-js/
     ```
+
+If `XDG_CACHE_HOME` is set, models are saved in `$XDG_CACHE_HOME/whisper-js/` instead. A default model saved in `dist/src/models/` by an earlier version is still used.
 
 ### Recommended Models
 
@@ -112,16 +131,21 @@ whisper-js --help
 ```javascript
 import { transcribe, ensureModel } from 'whisper-js';
 
+// Download the default model if it's missing
+await ensureModel();
+
 // Transcribe with default settings
 transcribe('path/to/audio.mp3');
 
 // Transcribe with custom arguments
 transcribe('path/to/audio.mp3', '--model', 'path/to/model.bin', '--language', 'es');
 
-// Ensure a model is downloaded before using it
-await ensureModel('src/models/ggml-base.bin', 'ggml-base.bin');
-transcribe('path/to/audio.mp3', '--model', 'src/models/ggml-base.bin');
+// Use a different model, downloading it if it's missing
+await ensureModel('models/ggml-base.bin');
+transcribe('path/to/audio.mp3', '--model', 'models/ggml-base.bin');
 ```
+
+Both functions throw an error if they fail.
 
 ## Configuration
 
@@ -129,7 +153,7 @@ The script uses the following default parameters for high-quality transcription:
 
 | Parameter         | Default Value                | Description                                       |
 | ----------------- | ---------------------------- | ------------------------------------------------- |
-| `--model`         | `src/models/ggml-medium.bin` | Path to the Whisper model file                    |
+| `--model`         | `ggml-medium.bin`            | Path to the Whisper model file                    |
 | `--language`      | `en`                         | Language code (e.g., en, es, fr, de)              |
 | `--temperature`   | `0.1`                        | Sampling temperature (lower = more deterministic) |
 | `--best-of`       | `2`                          | Number of candidates to consider                  |
@@ -137,15 +161,20 @@ The script uses the following default parameters for high-quality transcription:
 | `--word-thold`    | `0.01`                       | Word timestamp threshold                          |
 | `--entropy-thold` | `2.4`                        | Entropy threshold for fallback                    |
 | `--logprob-thold` | `-1.0`                       | Log probability threshold                         |
-| `--no-fallback`   | `true`                       | Disable temperature fallback                      |
 | `--output-txt`    | `true`                       | Generate .txt transcription                       |
 | `--output-srt`    | `true`                       | Generate .srt subtitle file                       |
 
 You can override any of these parameters when calling the script:
 
 ```bash
-whisper-js audio.mp3 --language es --model src/models/ggml-large-v3.bin
+whisper-js audio.mp3 --language es --model ~/.cache/whisper-js/ggml-large-v3.bin
 ```
+
+Use `--no-output-txt` or `--no-output-srt` to turn off an output file.
+
+If a section decodes poorly, whisper.cpp retries it at a higher temperature. Pass `--no-fallback` to skip the retries, which is faster on difficult audio but can be less accurate.
+
+The command exits with a non-zero code if the arguments are invalid or any file fails to transcribe.
 
 ## Supported Audio Formats
 
@@ -156,7 +185,7 @@ whisper-js audio.mp3 --language es --model src/models/ggml-large-v3.bin
 
 ## Output
 
-The script generates two output files for each transcribed audio file:
+By default, the script generates two output files for each transcribed audio file:
 
 - `.txt` - Plain text transcription
 - `.srt` - Subtitle file with timestamps
